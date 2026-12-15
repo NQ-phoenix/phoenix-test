@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فينكس | تجربة التتبع الصوتي</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&family=Tajawal:wght@500;700&display=swap">
+<style>
+:root{--bg:#F5F7FA;--panel:#fff;--ink:#14213D;--dim:#AAB2C0;--line:#DCE1E9;--ember:#D9480F;--onp:#fff;--hl:#FFDFA0;--fs:46px}
+[data-theme=dark]{--bg:#0F131B;--panel:#171D29;--ink:#F2F4F8;--dim:#5B6578;--line:#283043;--ember:#FF8A4C;--onp:#1A1208;--hl:#5C3B12}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Tajawal,system-ui,sans-serif}
+header{max-width:1000px;margin:0 auto;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:24px}
+h1 small{display:block;font-size:13px;font-weight:500;color:var(--dim);margin-top:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.b{font:700 15px Tajawal,sans-serif;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:10px 16px;border-radius:10px;cursor:pointer}
+.b.p{background:var(--ember);color:var(--onp);border-color:var(--ember)}
+.b:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
+label.sz{font-size:14px;color:var(--dim);display:flex;gap:6px;align-items:center}
+main{max-width:1000px;margin:0 auto;padding:0 16px 24px}
+#stage{position:relative;height:calc(100vh - 250px);min-height:320px;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px 34px;font-family:'Noto Naskh Arabic',serif;font-weight:700;font-size:var(--fs);line-height:2.15;text-align:right;scroll-behavior:smooth}
+.w{cursor:pointer;border-radius:8px;padding:0 3px}
+.w.d{color:var(--dim)}
+.w.c{background:var(--hl);box-shadow:0 0 0 3px var(--hl)}
+#info{margin:12px 2px 0;font-weight:700}
+#heard,#msg{margin:4px 2px 0;font-size:15px;color:var(--dim);min-height:22px}
+#msg{color:var(--ember)}
+textarea{width:100%;min-height:140px;margin-top:12px;padding:12px;font:500 20px 'Noto Naskh Arabic',serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px}
+@media(prefers-reduced-motion:reduce){#stage{scroll-behavior:auto}}
+@media(max-width:600px){#stage{padding:18px;--fs:34px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>فينكس<small>تجربة التتبع الصوتي، نمط المحاضرات</small></h1>
+  <div class="bar">
+    <button class="b p" id="mic">ابدأ القراءة</button>
+    <button class="b" id="reset">من البداية</button>
+    <button class="b" id="tash">إخفاء التشكيل</button>
+    <button class="b" id="edit">تعديل النص</button>
+    <button class="b" id="theme">الوضع الداكن</button>
+    <label class="sz">الحجم <input type="range" id="sz" min="28" max="78" value="46"></label>
+  </div>
+</header>
+<main>
+  <div id="ed" hidden>
+    <textarea id="ta" aria-label="النص"></textarea>
+    <button class="b p" id="ok" style="margin-top:8px">اعتمد النص</button>
+  </div>
+  <div id="stage" aria-live="off"></div>
+  <div id="info"></div>
+  <div id="heard"></div>
+  <div id="msg"></div>
+</main>
+<script>
+const TEXT=`تَقَعُ المَمْلَكَةُ العَرَبِيَّةُ السُّعُودِيَّةُ فِي شِبْهِ الجَزِيرَةِ العَرَبِيَّةِ، وَعَاصِمَتُهَا مَدِينَةُ الرِّيَاضِ. تُطِلُّ المَمْلَكَةُ عَلَى البَحْرِ الأَحْمَرِ مِنَ الغَرْبِ، وَعَلَى الخَلِيجِ العَرَبِيِّ مِنَ الشَّرْقِ. وَتَتَنَوَّعُ تَضَارِيسُهَا بَيْنَ الصَّحَارِي الوَاسِعَةِ وَالجِبَالِ الشَّاهِقَةِ وَالسَّوَاحِلِ الجَمِيلَةِ. وَمِنْ أَبْرَزِ مَعَالِمِهَا التَّارِيخِيَّةِ مَدَائِنُ صَالِحٍ فِي مِنْطَقَةِ العُلَا. وَتَشْتَهِرُ المَمْلَكَةُ بِضِيَافَةِ أَهْلِهَا وَكَرَمِهِمْ، وَبِالقَهْوَةِ العَرَبِيَّةِ الَّتِي تُقَدَّمُ فِي المُنَاسَبَاتِ وَالمَجَالِسِ. وَفِي السَّنَوَاتِ الأَخِيرَةِ شَهِدَتِ المَمْلَكَةُ تَطَوُّرًا كَبِيرًا فِي التَّعْلِيمِ وَالسِّيَاحَةِ وَالتِّقْنِيَةِ، فَأَصْبَحَتْ وِجْهَةً يَزُورُهَا النَّاسُ مِنْ مُخْتَلِفِ أَنْحَاءِ العَالَمِ لِيَكْتَشِفُوا تَارِيخَهَا وَثَقَافَتَهَا.`;
+const $=s=>document.querySelector(s), stage=$('#stage');
+let words=[],nw=[],pos=0,lost=0,miss=0,on=false,showT=true,rec=null;
+
+// توحيد الكلمة للمطابقة فقط (العرض يبقى بالتشكيل)
+const strip=s=>s.replace(/[\u064B-\u065F\u0670\u0640]/g,'');
+const norm=s=>strip(s).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^\u0621-\u064A\u0660-\u0669a-z0-9]/gi,'').toLowerCase();
+const lev=(a,b)=>{const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]};
+const sim=(a,b)=>{if(!a||!b)return 0;if(a===b)return 1;if(a.length<3||b.length<3)return 0;const r=1-lev(a,b)/Math.max(a.length,b.length);return r>=.6?r:0};
+const score=(tail,j)=>{let s=0;for(let i=0;i<tail.length;i++){const k=j-i;if(k<0)break;s+=sim(tail[tail.length-1-i],nw[k])}return s/tail.length};
+
+function load(t){words=t.split(/\s+/).filter(w=>norm(w));nw=words.map(norm);pos=0;lost=0;miss=0;render();paint();info()}
+function render(){stage.innerHTML='';words.forEach((w,i)=>{const s=document.createElement('span');s.className='w';s.textContent=showT?w:strip(w);s.onclick=()=>{pos=i;lost++;miss=0;paint();info()};stage.append(s,' ')})}
+function paint(){const sp=stage.children;for(let i=0;i<sp.length;i++)sp[i].className='w'+(i<pos?' d':i===pos?' c':'');const el=sp[Math.min(pos,sp.length-1)];if(el)stage.scrollTo({top:el.offsetTop-stage.clientHeight/2+el.offsetHeight/2})}
+function info(){$('#info').textContent=`الكلمة ${Math.min(pos+1,nw.length)} من ${nw.length} — مرات الضياع: ${lost}`}
+const msg=t=>$('#msg').textContent=t||'';
+
+// منطق التتبع: بحث محلي قريب من المكان الحالي، وإذا ضاع يبحث في النص كامل
+function onSpeech(t){
+  const tk=t.split(/\s+/).map(norm).filter(Boolean);if(!tk.length)return;
+  $('#heard').textContent='سمعت: '+tk.slice(-8).join(' ');
+  const tail=tk.slice(-4),last=tail[tail.length-1],thr=tail.length>=3?.5:.7;
+  let best=-1,bj=-1;
+  for(let j=Math.max(0,pos-2);j<=Math.min(nw.length-1,pos+9);j++){const s=score(tail,j);if(s>best+1e-9){best=s;bj=j}}
+  if(bj>=0&&best>=thr&&sim(last,nw[bj])>0){if(bj+1>pos)pos=bj+1;miss=0}
+  else if(++miss>=3&&tail.length>=3)globalFind(tail);
+  paint();info();
+}
+function globalFind(tail){
+  let best=0,bj=-1,bd=1e9;
+  for(let j=0;j<nw.length;j++){const s=score(tail,j),d=Math.abs(j+1-pos);if(s>best+.01||(Math.abs(s-best)<=.01&&s>0&&d<bd)){best=s;bj=j;bd=d}}
+  if(bj>=0&&best>=.75&&sim(tail[tail.length-1],nw[bj])>0&&bj+1!==pos){pos=bj+1;lost++;miss=0}
+}
+
+// الصوت
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function setMic(){$('#mic').textContent=on?'إيقاف':'ابدأ القراءة'}
+function start(){
+  rec=new SR();rec.lang='ar-SA';rec.continuous=true;rec.interimResults=true;
+  rec.onresult=e=>{let t='';for(const r of e.results)t+=' '+r[0].transcript;onSpeech(t)};
+  rec.onend=()=>{if(on){try{rec.start()}catch(_){}}};
+  rec.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){on=false;setMic();msg('ما فيه إذن للمايك. اسمح للموقع من إعدادات المتصفح ثم حاول مرة ثانية.')}
+    else if(e.error==='audio-capture')msg('ما لقيت مايك في الجهاز.');
+    else if(e.error==='network')msg('التعرف على الصوت يحتاج إنترنت.');
+  };
+  rec.start();
+}
+$('#mic').onclick=()=>{
+  if(!SR){msg('هذا المتصفح ما يدعم التعرف على الصوت. افتح الصفحة من Chrome.');return}
+  on=!on;setMic();msg('');
+  if(on)start();else if(rec)rec.stop();
+};
+$('#reset').onclick=()=>{pos=0;lost=0;miss=0;paint();info();$('#heard').textContent=''};
+$('#tash').onclick=e=>{showT=!showT;e.target.textContent=showT?'إخفاء التشكيل':'إظهار التشكيل';render();paint()};
+$('#theme').onclick=e=>{const d=document.documentElement.dataset.theme==='dark';document.documentElement.dataset.theme=d?'':'dark';e.target.textContent=d?'الوضع الداكن':'الوضع الفاتح'};
+$('#sz').oninput=e=>document.documentElement.style.setProperty('--fs',e.target.value+'px');
+$('#edit').onclick=()=>{const ed=$('#ed');ed.hidden=!ed.hidden;if(!ed.hidden){$('#ta').value=words.join(' ');$('#ta').focus()}};
+$('#ok').onclick=()=>{if($('#ta').value.trim()){load($('#ta').value);$('#ed').hidden=true}};
+if(!SR)msg('هذا المتصفح ما يدعم التعرف على الصوت. افتح الصفحة من Chrome.');
+load(TEXT);
+</script>
+</body>
+</html>
