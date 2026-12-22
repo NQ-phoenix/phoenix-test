@@ -17,6 +17,7 @@ h1 small{display:block;font-size:13px;font-weight:500;color:var(--dim);margin-to
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .b{font:700 15px Tajawal,sans-serif;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:10px 16px;border-radius:10px;cursor:pointer}
 select.b{font-size:16px;max-width:100%}
+a.b{text-decoration:none;display:inline-block}
 .b.p{background:var(--ember);color:var(--onp);border-color:var(--ember)}
 .b:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--ember);outline-offset:2px}
 label.sz{font-size:14px;color:var(--dim);display:flex;gap:6px;align-items:center}
@@ -38,13 +39,14 @@ textarea{width:100%;min-height:140px;margin-top:10px;padding:12px;font:500 22px 
 </head>
 <body>
 <header>
-  <h1>فينكس<small>تجربة التتبع الصوتي، نمط المحاضرات (النسخة 0.2)</small></h1>
+  <h1>فينكس<small>تجربة التتبع الصوتي، نمط المحاضرات (النسخة 0.2.1)</small></h1>
   <div class="ctl">
     <div class="bar">
       <button class="b p" id="mic">ابدأ القراءة</button>
       <button class="b" id="reset">من البداية</button>
       <button class="b" id="edit">تعديل النص</button>
       <button class="b" id="log">نسخ سجل التجربة</button>
+      <a class="b p" id="fb" href="https://docs.google.com/forms/d/e/1FAIpQLSfhmY4-WleCTv_tce-InutGlL0glKcUJN3LQhB7uoybmWkhUQ/viewform" target="_blank" rel="noopener">شاركنا رأيك</a>
     </div>
     <div class="bar">
       <select class="b" id="txt" aria-label="النص">
@@ -140,7 +142,7 @@ function start(){
 }
 $('#mic').onclick=()=>{
   if(!SR){msg('هذا المتصفح ما يدعم التعرف على الصوت. افتح الصفحة من Chrome.');return}
-  on=!on;setMic();msg('');lg(on?'start':'stop','');
+  on=!on;setMic();msg(on?'':'خلصت التجربة؟ اضغط «شاركنا رأيك» فوق، تاخذ دقيقتين.');lg(on?'start':'stop','');
   if(on)start();else if(rec)rec.stop();
 };
 
