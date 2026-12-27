@@ -23,7 +23,7 @@ a.b{text-decoration:none;display:inline-block}
 label.sz{font-size:14px;color:var(--dim);display:flex;gap:6px;align-items:center}
 input[type=range]{width:120px}
 main{max-width:1000px;margin:0 auto;padding:0 16px 24px}
-#stage{position:relative;height:calc(100vh - 330px);height:max(300px,calc(100dvh - 330px));overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px 34px;font-family:'Noto Naskh Arabic',serif;font-weight:700;font-size:var(--fs);line-height:2.15;text-align:right;scroll-behavior:smooth}
+#stage{position:relative;height:calc(100vh - 330px);height:max(300px,calc(100dvh - 330px));overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:28px 34px;font-family:'Noto Naskh Arabic',serif;font-weight:700;font-size:var(--fs);line-height:2.15;text-align:right}
 .w{cursor:pointer;border-radius:8px;padding:0 3px}
 .w.d{color:var(--dim)}
 .w.c{background:var(--hl);box-shadow:0 0 0 3px var(--hl)}
@@ -33,16 +33,17 @@ main{max-width:1000px;margin:0 auto;padding:0 16px 24px}
 textarea{width:100%;min-height:140px;margin-top:10px;padding:12px;font:500 22px 'Noto Naskh Arabic',serif;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px}
 #ed textarea{min-height:45vh}
 #logbox{min-height:160px;font:13px ui-monospace,monospace;direction:ltr;text-align:left}
-@media(prefers-reduced-motion:reduce){#stage{scroll-behavior:auto}}
+#dot{width:12px;height:12px;border-radius:50%;background:var(--line);display:inline-block}#dot.on{background:var(--ember);animation:pl 1s infinite}@keyframes pl{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){#dot.on{animation:none}}
 @media(max-width:600px){#stage{padding:18px}}
 </style>
 </head>
 <body>
 <header>
-  <h1>فينكس<small>تجربة التتبع الصوتي، نمط المحاضرات (النسخة 0.2.1)</small></h1>
+  <h1>فينكس<small>تجربة التتبع الصوتي، نمط المحاضرات (النسخة 0.3)</small></h1>
   <div class="ctl">
     <div class="bar">
-      <button class="b p" id="mic">ابدأ القراءة</button>
+      <button class="b p" id="mic">ابدأ القراءة</button><span id="dot" title="المايك"></span>
       <button class="b" id="reset">من البداية</button>
       <button class="b" id="edit">تعديل النص</button>
       <button class="b" id="log">نسخ سجل التجربة</button>
@@ -52,6 +53,7 @@ textarea{width:100%;min-height:140px;margin-top:10px;padding:12px;font:500 22px 
       <select class="b" id="txt" aria-label="النص">
         <option value="t1">النص 1: السعودية (مشكّل)</option>
         <option value="t2">النص 2: الدوري السعودي للرياضات الإلكترونية</option>
+        <option value="t3">النص 3: عرض تقديمي (إنجليزي وأرقام)</option>
       </select>
       <select class="b" id="sens" aria-label="الحساسية">
         <option value="bal">حساسية: متوازن</option>
@@ -59,6 +61,7 @@ textarea{width:100%;min-height:140px;margin-top:10px;padding:12px;font:500 22px 
       </select>
       <button class="b" id="tash">إخفاء التشكيل</button>
       <button class="b" id="theme">الوضع الداكن</button>
+      <label class="sz"><input type="checkbox" id="sal" checked> ﷺ تلقائي</label>
       <label class="sz">الحجم <input type="range" id="sz" min="24" max="78" value="46"></label>
     </div>
   </div>
@@ -75,12 +78,14 @@ textarea{width:100%;min-height:140px;margin-top:10px;padding:12px;font:500 22px 
   <div id="info"></div>
   <div id="heard"></div>
   <div id="msg"></div>
+  <details id="dd" style="margin-top:10px"><summary class="b" style="display:inline-block">قاموسي للكلمات الإنجليزية</summary><textarea id="ud" placeholder="كلمة واحدة في كل سطر: eFootball = إي فوتبول | اي فوتبول"></textarea><button class="b p" id="udok" style="margin-top:8px">حفظ</button></details>
   <textarea id="logbox" hidden readonly aria-label="سجل التجربة"></textarea>
 </main>
 <script>
 const TEXTS={
 t1:`تَقَعُ المَمْلَكَةُ العَرَبِيَّةُ السُّعُودِيَّةُ فِي شِبْهِ الجَزِيرَةِ العَرَبِيَّةِ، وَعَاصِمَتُهَا مَدِينَةُ الرِّيَاضِ. تُطِلُّ المَمْلَكَةُ عَلَى البَحْرِ الأَحْمَرِ مِنَ الغَرْبِ، وَعَلَى الخَلِيجِ العَرَبِيِّ مِنَ الشَّرْقِ. وَتَتَنَوَّعُ تَضَارِيسُهَا بَيْنَ الصَّحَارِي الوَاسِعَةِ وَالجِبَالِ الشَّاهِقَةِ وَالسَّوَاحِلِ الجَمِيلَةِ. وَمِنْ أَبْرَزِ مَعَالِمِهَا التَّارِيخِيَّةِ مَدَائِنُ صَالِحٍ فِي مِنْطَقَةِ العُلَا. وَتَشْتَهِرُ المَمْلَكَةُ بِضِيَافَةِ أَهْلِهَا وَكَرَمِهِمْ، وَبِالقَهْوَةِ العَرَبِيَّةِ الَّتِي تُقَدَّمُ فِي المُنَاسَبَاتِ وَالمَجَالِسِ. وَفِي السَّنَوَاتِ الأَخِيرَةِ شَهِدَتِ المَمْلَكَةُ تَطَوُّرًا كَبِيرًا فِي التَّعْلِيمِ وَالسِّيَاحَةِ وَالتِّقْنِيَةِ، فَأَصْبَحَتْ وِجْهَةً يَزُورُهَا النَّاسُ مِنْ مُخْتَلِفِ أَنْحَاءِ العَالَمِ لِيَكْتَشِفُوا تَارِيخَهَا وَثَقَافَتَهَا.`,
-t2:`تخيّل أنك جالس في صالة كبيرة في الرياض، الأضواء تلمع، والجمهور يشجع، وعلى الشاشة العملاقة مباراة بدأت للتو. هذا ليس مشهدًا من فيلم، بل جزء من الدوري السعودي للرياضات الإلكترونية، الذي ينظمه الاتحاد السعودي للرياضات الإلكترونية. ويُعد هذا الدوري من أبرز البطولات في المملكة في هذا المجال، فهو منصة تمنح اللاعبين الموهوبين فرصة لصقل مهاراتهم والتنافس مع أفضل الفرق، وتأهيلهم للمشاركة في منافسات أكبر خارج المملكة. وتتنوع الألعاب فيه بين الرياضة والتصويب والاستراتيجية، ومن أمثلتها eFootball وPUBG Mobile وRocket League. وفي نسخة عام 2025 من «البطولة الكبرى»، التي تختتم الموسم في العاصمة، تنافس اللاعبون في 11 لعبة عالمية على مدى ثلاثة أسابيع. ولا يقتصر الدوري على الرجال، فهو يضم أيضًا بطولات مخصصة للسيدات. وخلف كل لقب ساعات طويلة من التدريب، وتركيز عالٍ، وروح فريق. فاللاعب المحترف لا يعتمد على سرعة أصابعه فقط، بل على التخطيط والتواصل مع زملائه والهدوء في اللحظات الحاسمة. تمامًا مثل المتحدث الجيد، الذي يعرف متى يسرّع ومتى يتوقف. وهكذا أصبحت الرياضات الإلكترونية في المملكة مجالًا يجمع بين الشغف والتعلم والمستقبل، ويفتح الباب أمام جيل جديد يحب التحدي.`
+t2:`تخيّل أنك جالس في صالة كبيرة في الرياض، الأضواء تلمع، والجمهور يشجع، وعلى الشاشة العملاقة مباراة بدأت للتو. هذا ليس مشهدًا من فيلم، بل جزء من الدوري السعودي للرياضات الإلكترونية، الذي ينظمه الاتحاد السعودي للرياضات الإلكترونية. ويُعد هذا الدوري من أبرز البطولات في المملكة في هذا المجال، فهو منصة تمنح اللاعبين الموهوبين فرصة لصقل مهاراتهم والتنافس مع أفضل الفرق، وتأهيلهم للمشاركة في منافسات أكبر خارج المملكة. وتتنوع الألعاب فيه بين الرياضة والتصويب والاستراتيجية، ومن أمثلتها eFootball وPUBG Mobile وRocket League. وفي نسخة عام 2025 من «البطولة الكبرى»، التي تختتم الموسم في العاصمة، تنافس اللاعبون في 11 لعبة عالمية على مدى ثلاثة أسابيع. ولا يقتصر الدوري على الرجال، فهو يضم أيضًا بطولات مخصصة للسيدات. وخلف كل لقب ساعات طويلة من التدريب، وتركيز عالٍ، وروح فريق. فاللاعب المحترف لا يعتمد على سرعة أصابعه فقط، بل على التخطيط والتواصل مع زملائه والهدوء في اللحظات الحاسمة. تمامًا مثل المتحدث الجيد، الذي يعرف متى يسرّع ومتى يتوقف. وهكذا أصبحت الرياضات الإلكترونية في المملكة مجالًا يجمع بين الشغف والتعلم والمستقبل، ويفتح الباب أمام جيل جديد يحب التحدي.`,
+t3:`في عرضك القادم، ابدأ بفكرة واضحة ثم رتب شرائح PowerPoint بحيث تحمل كل شريحة رسالة واحدة. استخدم Excel لإعداد الجداول والأرقام، وحوّل ملفك إلى PDF قبل المشاركة. لا تتجاوز 10 دقائق في الشرح، وتدرب أمام زملائك قبل الموعد. وإذا احتجت إلى مثال مرئي فقد تجد على YouTube مقاطع قصيرة تفيدك، وتستطيع حفظ ملفاتك في Google Drive لتصل إليها من أي جهاز. وفي عام 2026 أصبح الذكاء الاصطناعي AI مساعدًا مهمًا للطلاب، لكن الفكرة تبقى فكرتك أنت. وإن ذكرت اسم نبينا محمد صلى الله عليه وسلم في عرضك فاذكره باحترام. وفي الختام، تذكر أن الثقة تأتي من التحضير الجيد.`
 };
 // إعدادات الحساسية: lead = كم كلمة يتقدم المؤشر زيادة لتعويض التأخر
 const P={
@@ -88,9 +93,9 @@ const P={
   fast:{ahead:14,behind:3,thrMany:.45,thrFew:.7,miss:2,gthr:.7,lead:1}
 };
 const $=s=>document.querySelector(s),stage=$('#stage');
-let cfg=P.bal,words=[],nw=[],pos=0,lost=0,miss=0,on=false,showT=true,rec=null,t0=Date.now(),log=[];
+let cfg=P.bal,words=[],nw=[],kind=[],ms=[],mp=0,resync=0,clicks=0,miss=0,on=false,showT=true,rec=null,t0=Date.now(),log=[],hist=[],lastHeard=0,lastNo=0,lastWarn=0,dict={},udict={},curRaw='';
 
-const lg=(type,h)=>{log.push(`${((Date.now()-t0)/1000).toFixed(1)}s | ${type} | ${Math.min(pos+1,nw.length)}/${nw.length} | ${h||''}`);if(log.length>800)log.shift()};
+const lg=(type,h)=>{log.push(`${((Date.now()-t0)/1000).toFixed(1)}s | ${type} | ${Math.min(mp+1,ms.length)}/${ms.length} | ${h||''}`);if(log.length>800)log.shift()};
 const msg=t=>$('#msg').textContent=t||'';
 
 // توحيد الكلمة للمطابقة فقط (العرض يبقى بالتشكيل)
@@ -98,42 +103,71 @@ const strip=s=>s.replace(/[\u064B-\u065F\u0670\u0640]/g,'');
 const norm=s=>strip(s).replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[^\u0621-\u064A\u0660-\u0669a-z0-9]/gi,'').toLowerCase();
 const lev=(a,b)=>{const m=a.length,n=b.length;let p=Array.from({length:n+1},(_,i)=>i);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]};
 const sim=(a,b)=>{if(!a||!b)return 0;if(a===b)return 1;if(a.length<3||b.length<3)return 0;const r=1-lev(a,b)/Math.max(a.length,b.length);return r>=.6?r:0};
-const score=(tail,j)=>{let s=0;for(let i=0;i<tail.length;i++){const k=j-i;if(k<0)break;s+=sim(tail[tail.length-1-i],nw[k])}return s/tail.length};
+const isLat=s=>/^[a-z0-9\u0660-\u0669]+$/.test(s);
+const D='[\\u064B-\\u065F\\u0670]*';
+const dr=s=>[...s].map(c=>c===' '?'\\s+':(c==='ى'?'[ىي]':c==='آ'?'[آا]':c)+D).join('');
+// تحويل الصلاة على النبي إلى ﷺ
+const SAL=new RegExp(dr('صلى الله عليه')+'(?:\\s+'+dr('وعلى آله')+')?(?:\\s+'+dr('وسلم')+')?','g');
+// عبارات اختيارية: تُتجاهل في المطابقة (بعد التوحيد)
+const FRE=/(?:^| )(?:صلي الله عليه(?: وعلي اله)?(?: وسلم)?|عليه الصلاه والسلام|عليه السلام|رضي الله عن(?:ه|ها|هم|هما)|رحمه الله|سبحانه وتعالي|عز وجل|جل جلاله)(?= |$)/g;
+const spoken=a=>a.join(' ').replace(FRE,' ').split(' ').filter(Boolean);
+const altsOf=k=>[...(dict[k]||[]),...(udict[k]||[])].flatMap(x=>x.split(/\s+/).map(norm)).filter(Boolean);
+const sc=(e,s)=>{const s2=s.replace(/^و/,'');if(!e.f)return sim(e.w,s);if(e.w===s||e.w===s2||e.a.includes(s)||e.a.includes(s2))return 1;return e.a.reduce((m,x)=>Math.max(m,sim(x,s),sim(x,s2)),0)};
+const score=(tail,j)=>{let s=0;for(let i=0;i<tail.length;i++){const k=j-i;if(k<0)break;const e=ms[k];let c=sc(e,tail[tail.length-1-i]);if(!c&&e.f)c=.3;s+=c}return s/tail.length};
 
-function load(t){words=t.split(/\s+/).filter(w=>norm(w));nw=words.map(norm);pos=0;lost=0;miss=0;log=[];t0=Date.now();render();paint();info();lg('load',$('#txt').selectedOptions[0].text);$('#heard').textContent=''}
-function render(){stage.innerHTML='';words.forEach((w,i)=>{const s=document.createElement('span');s.className='w';s.textContent=showT?w:strip(w);s.onclick=()=>{pos=i;lost++;miss=0;lg('click','');paint();info()};stage.append(s,' ')})}
-function paint(){const sp=stage.children;for(let i=0;i<sp.length;i++)sp[i].className='w'+(i<pos?' d':i===pos?' c':'');const el=sp[Math.min(pos,sp.length-1)];if(el)stage.scrollTo({top:el.offsetTop-stage.clientHeight/2+el.offsetHeight/2})}
-function info(){$('#info').textContent=`الكلمة ${Math.min(pos+1,nw.length)} من ${nw.length} — مرات الضياع: ${lost}`}
+function load(t){
+  curRaw=t;if($('#sal').checked)t=t.replace(SAL,'ﷺ');
+  words=t.split(/\s+/).filter(w=>norm(w)||/[ﷺﷻ]/.test(w));nw=words.map(norm);kind=nw.map(n=>n?'n':'o');
+  const j=nw.join(' ');
+  for(const m of j.matchAll(FRE)){const s0=m.index+(m[0][0]===' '?1:0),i=j.slice(0,s0).split(' ').length-1,c=m[0].trim().split(' ').length;for(let k=i;k<i+c&&k<kind.length;k++)kind[k]='o'}
+  ms=[];nw.forEach((n,i)=>{if(kind[i]!=='n')return;const key=n.replace(/^و(?=[a-z0-9])/,''),f=isLat(key);ms.push({w:key,i,f,a:f?altsOf(key):[]})});
+  mp=0;resync=0;clicks=0;miss=0;log=[];hist=[];t0=Date.now();
+  render();paint();info();lg('load',$('#txt').selectedOptions[0].text);$('#heard').textContent='';
+}
+function render(){stage.innerHTML='';words.forEach((w,i)=>{const s=document.createElement('span');s.className='w';s.textContent=showT?w:strip(w);s.onclick=()=>{const k=ms.findIndex(e=>e.i>=i);mp=k<0?ms.length:k;clicks++;miss=0;lg('click','');paint();info()};stage.append(s,' ')})}
+function paint(){
+  const pos=mp<ms.length?ms[mp].i:words.length,sp=stage.children;
+  for(let i=0;i<sp.length;i++)sp[i].className='w'+(i<pos?' d':i===pos?' c':'');
+  const el=sp[Math.min(pos,sp.length-1)];
+  if(el){const top=stage.scrollTop,h=stage.clientHeight,y=el.offsetTop;if(y<top+h*.25||y>top+h*.6)stage.scrollTop=y-h*.4}
+}
+function info(){const p=mp<ms.length?ms[mp].i:words.length;$('#info').textContent=`الكلمة ${Math.min(p+1,words.length)} من ${words.length} — إعادة مزامنة: ${resync} — نقرات يدوية: ${clicks}`}
 
-// التتبع: بحث محلي قرب المكان الحالي، وإذا ضاع يبحث في النص كامل
+// تعويض التأخر: كلمة إلى كلمتين حسب سرعة القراءة (وضع سريع فقط)
+function lead(){
+  if(!cfg.lead)return 0;const n=Date.now();hist=hist.filter(x=>n-x.t<3000);
+  if(hist.length<2)return 1;const a=hist[0],b=hist[hist.length-1],dt=(b.t-a.t)/1000;
+  return dt>.3?Math.max(0,Math.min(2,Math.round((b.m-a.m)/dt*.5))):1;
+}
 function onSpeech(t){
-  const tk=t.split(/\s+/).map(norm).filter(Boolean);if(!tk.length)return;
-  const h=tk.slice(-8).join(' ');
-  $('#heard').textContent='سمعت: '+h;
-  const tail=tk.slice(-4),last=tail[tail.length-1],thr=tail.length>=3?cfg.thrMany:cfg.thrFew,before=pos;
+  const tk=spoken(t.split(/\s+/).map(norm).filter(Boolean));if(!tk.length)return;
+  lastHeard=Date.now();if($('#msg').textContent.startsWith('ما سمعت'))msg('');
+  const h=tk.slice(-8).join(' ');$('#heard').textContent='سمعت: '+h;
+  const tail=tk.slice(-4),last=tail[tail.length-1],thr=tail.length>=3?cfg.thrMany:cfg.thrFew,before=mp;
   let best=-1,bj=-1,jumped=false;
-  for(let j=Math.max(0,pos-cfg.behind);j<=Math.min(nw.length-1,pos+cfg.ahead);j++){const s=score(tail,j);if(s>best+1e-9){best=s;bj=j}}
-  if(bj>=0&&best>=thr&&sim(last,nw[bj])>0){const np=Math.min(nw.length,bj+1+cfg.lead);if(np>pos)pos=np;miss=0}
+  for(let j=Math.max(0,mp-cfg.behind);j<=Math.min(ms.length-1,mp+cfg.ahead);j++){const s=score(tail,j);if(s>best+1e-9){best=s;bj=j}}
+  if(bj>=0&&best>=thr&&sc(ms[bj],last)>0){const np=Math.min(ms.length,bj+1+lead());if(np>mp){mp=np;hist.push({t:Date.now(),m:mp})}miss=0}
   else if(++miss>=cfg.miss&&tail.length>=3)jumped=globalFind(tail,h);
-  if(!jumped&&pos!==before)lg('move',h);
+  if(!jumped&&mp!==before)lg('move',h);
+  else if(!jumped&&Date.now()-lastNo>700){lastNo=Date.now();lg('nomatch',h)}
   paint();info();
 }
 function globalFind(tail,h){
   let best=0,bj=-1,bd=1e9;
-  for(let j=0;j<nw.length;j++){const s=score(tail,j),d=Math.abs(j+1-pos);if(s>best+.01||(Math.abs(s-best)<=.01&&s>0&&d<bd)){best=s;bj=j;bd=d}}
-  const np=Math.min(nw.length,bj+1+cfg.lead);
-  if(bj>=0&&best>=cfg.gthr&&sim(tail[tail.length-1],nw[bj])>0&&np!==pos){const from=pos;pos=np;lost++;miss=0;lg(`resync من ${from+1}`,h);return true}
+  for(let j=0;j<ms.length;j++){const s=score(tail,j),d=Math.abs(j+1-mp);if(s>best+.01||(Math.abs(s-best)<=.01&&s>0&&d<bd)){best=s;bj=j;bd=d}}
+  const np=Math.min(ms.length,bj+1+lead());
+  if(bj>=0&&best>=cfg.gthr&&sc(ms[bj],tail[tail.length-1])>0&&np!==mp){const from=mp;mp=np;resync++;miss=0;hist=[];lg(`resync من ${from+1}`,h);return true}
   return false;
 }
 
 // الصوت
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-function setMic(){$('#mic').textContent=on?'إيقاف':'ابدأ القراءة'}
+function setMic(){$('#mic').textContent=on?'إيقاف':'ابدأ القراءة';if(!on)$('#dot').className=''}
 function start(){
   rec=new SR();rec.lang='ar-SA';rec.continuous=true;rec.interimResults=true;
   rec.onresult=e=>{let t='';for(const r of e.results)t+=' '+r[0].transcript;onSpeech(t)};
   rec.onend=()=>{if(on){try{rec.start()}catch(_){}}};
-  rec.onerror=e=>{
+  rec.onaudiostart=()=>lg('audio','');rec.onspeechstart=()=>{$('#dot').className='on';lg('speech','')};rec.onspeechend=()=>{$('#dot').className=''};rec.onerror=e=>{lg('error '+e.error,'');
     if(e.error==='not-allowed'||e.error==='service-not-allowed'){on=false;setMic();msg('ما فيه إذن للمايك. اسمح للموقع من إعدادات المتصفح ثم حاول مرة ثانية.')}
     else if(e.error==='audio-capture')msg('ما لقيت مايك في الجهاز.');
     else if(e.error==='network')msg('التعرف على الصوت يحتاج إنترنت.');
@@ -142,12 +176,12 @@ function start(){
 }
 $('#mic').onclick=()=>{
   if(!SR){msg('هذا المتصفح ما يدعم التعرف على الصوت. افتح الصفحة من Chrome.');return}
-  on=!on;setMic();msg(on?'':'خلصت التجربة؟ اضغط «شاركنا رأيك» فوق، تاخذ دقيقتين.');lg(on?'start':'stop','');
+  on=!on;setMic();msg(on?'':'خلصت التجربة؟ اضغط «شاركنا رأيك» فوق، تاخذ دقيقتين.');lg(on?'start':'stop','');lastHeard=Date.now();
   if(on)start();else if(rec)rec.stop();
 };
 
 // التحكم
-$('#reset').onclick=()=>{pos=0;lost=0;miss=0;log=[];t0=Date.now();lg('reset','');paint();info();$('#heard').textContent=''};
+$('#reset').onclick=()=>{mp=0;resync=0;clicks=0;miss=0;log=[];hist=[];t0=Date.now();lg('reset','');paint();info();$('#heard').textContent=''};
 $('#tash').onclick=e=>{showT=!showT;e.target.textContent=showT?'إخفاء التشكيل':'إظهار التشكيل';render();paint()};
 $('#theme').onclick=e=>{const d=document.documentElement.dataset.theme==='dark';document.documentElement.dataset.theme=d?'':'dark';e.target.textContent=d?'الوضع الداكن':'الوضع الفاتح'};
 const setFs=v=>document.documentElement.style.setProperty('--fs',v+'px');
@@ -163,7 +197,7 @@ $('#ok').onclick=()=>{
   $('#txt').value='custom';load(v);$('#ed').hidden=true;
 };
 $('#log').onclick=async()=>{
-  const head=['فينكس، تجربة 0.2','النص: '+$('#txt').selectedOptions[0].text,'الحساسية: '+$('#sens').selectedOptions[0].text,'التشكيل: '+(showT?'ظاهر':'مخفي'),'الحجم: '+$('#sz').value,'مرات الضياع: '+lost,'عدد الكلمات: '+nw.length,'المتصفح: '+navigator.userAgent,''].join('\n');
+  const head=['فينكس، تجربة 0.2','النص: '+$('#txt').selectedOptions[0].text,'الحساسية: '+$('#sens').selectedOptions[0].text,'التشكيل: '+(showT?'ظاهر':'مخفي'),'الحجم: '+$('#sz').value,'إعادة المزامنة: '+resync+' | نقرات يدوية: '+clicks,'عدد الكلمات: '+words.length,'المتصفح: '+navigator.userAgent,''].join('\n');
   const out=head+log.join('\n'),box=$('#logbox');
   box.hidden=false;box.value=out;
   try{await navigator.clipboard.writeText(out);msg('تم نسخ السجل. الصقه وأرسله لي.')}
@@ -172,7 +206,12 @@ $('#log').onclick=async()=>{
 
 if(!SR)msg('هذا المتصفح ما يدعم التعرف على الصوت. افتح الصفحة من Chrome.');
 const fs0=innerWidth<600?32:46;$('#sz').value=fs0;setFs(fs0);
-load(TEXTS.t1);
+const parseUD=v=>{const o={};v.split('\n').forEach(l=>{const[a,b]=l.split('=');if(!b)return;const k=norm(a.trim());if(k)o[k]=b.split('|').map(x=>x.trim()).filter(Boolean)});return o};
+$('#sal').onchange=()=>load(curRaw);
+$('#udok').onclick=()=>{const v=$('#ud').value;udict=parseUD(v);try{localStorage.setItem('ud',v)}catch(_){}load(curRaw);msg('تم حفظ القاموس.')};
+setInterval(()=>{if(on&&Date.now()-lastHeard>8000){msg('ما سمعت شي من ثواني. تأكد من المايك والصلاحية، وارفع صوتك شوي.');if(Date.now()-lastWarn>4000){lastWarn=Date.now();lg('no-audio','')}}},2000);
+try{const v=localStorage.getItem('ud');if(v){$('#ud').value=v;udict=parseUD(v)}}catch(_){}
+fetch('dictionary.json').then(r=>r.json()).then(d=>{dict=d}).catch(()=>{}).finally(()=>load(TEXTS.t1));
 </script>
 </body>
 </html>
