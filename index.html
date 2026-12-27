@@ -40,7 +40,7 @@ textarea{width:100%;min-height:140px;margin-top:10px;padding:12px;font:500 22px 
 </head>
 <body>
 <header>
-  <h1>فينكس<small>تجربة التتبع الصوتي، نمط المحاضرات (النسخة 0.3)</small></h1>
+  <h1>فينكس<small>تجربة التتبع الصوتي، نمط المحاضرات (النسخة 0.3.2)</small></h1>
   <div class="ctl">
     <div class="bar">
       <button class="b p" id="mic">ابدأ القراءة</button><span id="dot" title="المايك"></span>
@@ -61,7 +61,6 @@ textarea{width:100%;min-height:140px;margin-top:10px;padding:12px;font:500 22px 
       </select>
       <button class="b" id="tash">إخفاء التشكيل</button>
       <button class="b" id="theme">الوضع الداكن</button>
-      <label class="sz"><input type="checkbox" id="sal" checked> ﷺ تلقائي</label>
       <label class="sz">الحجم <input type="range" id="sz" min="24" max="78" value="46"></label>
     </div>
   </div>
@@ -69,6 +68,7 @@ textarea{width:100%;min-height:140px;margin-top:10px;padding:12px;font:500 22px 
 <main>
   <div id="ed" hidden>
     <textarea id="ta" aria-label="النص"></textarea>
+    <div id="salbar" style="display:none;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span>لقينا <b id="salmatch"></b> <span id="salcount"></span></span><button class="b p" id="salgo">حوّلها إلى ﷺ</button></div>
     <div class="bar" style="margin-top:8px">
       <button class="b p" id="ok">اعتمد النص</button>
       <button class="b" id="cancel">إلغاء</button>
@@ -78,7 +78,7 @@ textarea{width:100%;min-height:140px;margin-top:10px;padding:12px;font:500 22px 
   <div id="info"></div>
   <div id="heard"></div>
   <div id="msg"></div>
-  <details id="dd" style="margin-top:10px"><summary class="b" style="display:inline-block">قاموسي للكلمات الإنجليزية</summary><textarea id="ud" placeholder="كلمة واحدة في كل سطر: eFootball = إي فوتبول | اي فوتبول"></textarea><button class="b p" id="udok" style="margin-top:8px">حفظ</button></details>
+  <details id="dd" hidden style="margin-top:10px"><summary class="b" style="display:inline-block">قاموسي للكلمات الإنجليزية</summary><textarea id="ud" placeholder="كلمة واحدة في كل سطر: eFootball = إي فوتبول | اي فوتبول"></textarea><button class="b p" id="udok" style="margin-top:8px">حفظ</button></details>
   <textarea id="logbox" hidden readonly aria-label="سجل التجربة"></textarea>
 </main>
 <script>
@@ -116,7 +116,7 @@ const sc=(e,s)=>{const s2=s.replace(/^و/,'');if(!e.f)return sim(e.w,s);if(e.w==
 const score=(tail,j)=>{let s=0;for(let i=0;i<tail.length;i++){const k=j-i;if(k<0)break;const e=ms[k];let c=sc(e,tail[tail.length-1-i]);if(!c&&e.f)c=.3;s+=c}return s/tail.length};
 
 function load(t){
-  curRaw=t;if($('#sal').checked)t=t.replace(SAL,'ﷺ');
+  curRaw=t;
   words=t.split(/\s+/).filter(w=>norm(w)||/[ﷺﷻ]/.test(w));nw=words.map(norm);kind=nw.map(n=>n?'n':'o');
   const j=nw.join(' ');
   for(const m of j.matchAll(FRE)){const s0=m.index+(m[0][0]===' '?1:0),i=j.slice(0,s0).split(' ').length-1,c=m[0].trim().split(' ').length;for(let k=i;k<i+c&&k<kind.length;k++)kind[k]='o'}
@@ -188,7 +188,7 @@ const setFs=v=>document.documentElement.style.setProperty('--fs',v+'px');
 $('#sz').oninput=e=>setFs(e.target.value);
 $('#txt').onchange=()=>load(TEXTS[$('#txt').value]);
 $('#sens').onchange=()=>{cfg=P[$('#sens').value];lg('حساسية '+$('#sens').value,'')};
-$('#edit').onclick=()=>{$('#ed').hidden=false;$('#ta').value=words.join(' ');$('#ta').focus()};
+$('#edit').onclick=()=>{$('#ed').hidden=false;$('#ta').value=words.join(' ');checkSal();$('#ta').focus()};
 $('#cancel').onclick=()=>{$('#ed').hidden=true};
 $('#ok').onclick=()=>{
   const v=$('#ta').value.trim();if(!v)return;
@@ -197,7 +197,7 @@ $('#ok').onclick=()=>{
   $('#txt').value='custom';load(v);$('#ed').hidden=true;
 };
 $('#log').onclick=async()=>{
-  const head=['فينكس، تجربة 0.2','النص: '+$('#txt').selectedOptions[0].text,'الحساسية: '+$('#sens').selectedOptions[0].text,'التشكيل: '+(showT?'ظاهر':'مخفي'),'الحجم: '+$('#sz').value,'إعادة المزامنة: '+resync+' | نقرات يدوية: '+clicks,'عدد الكلمات: '+words.length,'المتصفح: '+navigator.userAgent,''].join('\n');
+  const head=['فينكس، تجربة 0.2','النص: '+$('#txt').selectedOptions[0].text,'الحساسية: '+$('#sens').selectedOptions[0].text,'التشكيل: '+(showT?'ظاهر':'مخفي'),'الحجم: '+$('#sz').value,'إعادة المزامنة: '+resync+' | نقرات يدوية: '+clicks,'عدد الكلمات: '+words.length+' | القاموس: '+Object.keys(dict).length,'المتصفح: '+navigator.userAgent,''].join('\n');
   const out=head+log.join('\n'),box=$('#logbox');
   box.hidden=false;box.value=out;
   try{await navigator.clipboard.writeText(out);msg('تم نسخ السجل. الصقه وأرسله لي.')}
@@ -207,11 +207,14 @@ $('#log').onclick=async()=>{
 if(!SR)msg('هذا المتصفح ما يدعم التعرف على الصوت. افتح الصفحة من Chrome.');
 const fs0=innerWidth<600?32:46;$('#sz').value=fs0;setFs(fs0);
 const parseUD=v=>{const o={};v.split('\n').forEach(l=>{const[a,b]=l.split('=');if(!b)return;const k=norm(a.trim());if(k)o[k]=b.split('|').map(x=>x.trim()).filter(Boolean)});return o};
-$('#sal').onchange=()=>load(curRaw);
+function checkSal(){const m=$('#ta').value.match(SAL);const b=$('#salbar');if(m&&m.length){$('#salmatch').textContent='«'+m[0]+'»';$('#salcount').textContent=m.length>1?'('+m.length+' مرات)':'';b.style.display='flex'}else b.style.display='none'}
+$('#ta').oninput=checkSal;
+$('#salgo').onclick=()=>{$('#ta').value=$('#ta').value.replace(SAL,'ﷺ');checkSal();$('#ta').focus()};
 $('#udok').onclick=()=>{const v=$('#ud').value;udict=parseUD(v);try{localStorage.setItem('ud',v)}catch(_){}load(curRaw);msg('تم حفظ القاموس.')};
 setInterval(()=>{if(on&&Date.now()-lastHeard>8000){msg('ما سمعت شي من ثواني. تأكد من المايك والصلاحية، وارفع صوتك شوي.');if(Date.now()-lastWarn>4000){lastWarn=Date.now();lg('no-audio','')}}},2000);
 try{const v=localStorage.getItem('ud');if(v){$('#ud').value=v;udict=parseUD(v)}}catch(_){}
-fetch('dictionary.json').then(r=>r.json()).then(d=>{dict=d}).catch(()=>{}).finally(()=>load(TEXTS.t1));
+if(location.search.includes('dev')||location.hash==='#dev')$('#dd').hidden=false;
+fetch('dictionary.json').then(r=>r.json()).then(d=>{dict=d}).catch(()=>{}).finally(()=>{load(TEXTS.t1);lg('dict',Object.keys(dict).length+' كلمة')});
 </script>
 </body>
 </html>
